@@ -741,26 +741,29 @@ header{display:flex;align-items:center;gap:18px;padding:12px 20px 10px}
 .calls span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:4px 10px 4px 5px;font-size:13px}
 .calls img{width:18px;height:18px}
 .rbtn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.routebar{position:absolute;left:12px;top:54px;z-index:600;width:min(380px,calc(100% - 80px));background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 8px 28px rgba(18,32,26,.18);padding:10px;display:grid;gap:6px}
+.rtop{display:flex;align-items:center;gap:6px}
+.rtitle{display:flex;align-items:center;gap:6px;font:700 13.5px "Public Sans",sans-serif;margin-right:auto}
+.rprof{display:flex;gap:3px;background:var(--soft);border-radius:10px;padding:3px}
+.rprof button{border:0;background:transparent;border-radius:7px;width:32px;height:28px;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+.rprof button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.ri{border:0;background:var(--soft);border-radius:8px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
+.ri:hover,.rprof button:hover{outline:1.5px solid var(--line)}
+.rgo{display:flex;gap:6px}
+.rgo .go{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:8px 12px;font:600 13.5px "Public Sans",sans-serif;cursor:pointer;text-decoration:none;background:var(--brand);color:#fff}
+.rgo .go:disabled{opacity:.45;cursor:default}
+.rgo #rdir{background:var(--ink)}
+.routebar[hidden],.routepill[hidden],.rgo [hidden]{display:none!important}
+.routepill{position:absolute;left:12px;top:54px;z-index:600;display:flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:8px 14px 8px 11px;background:rgba(18,32,26,.86);color:#fff;font:600 13px "Public Sans",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(18,32,26,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.routebar{position:absolute;left:12px;top:54px;z-index:600;width:min(380px,calc(100% - 80px));background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 8px 28px rgba(18,32,26,.18);padding:8px;display:grid;gap:6px}
 .routebar .search{width:auto;flex:1}
 .rrow{display:flex;align-items:center;gap:8px}
 .pin{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12px "Public Sans",sans-serif;flex:none;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .pin.a{background:#12201A}.pin.b{background:#1F7A4D}
-.rx{border:0;background:var(--soft);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px}
-.rgo{display:flex;gap:6px;align-items:center}
-.rgo button,.rgo a{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:600 13.5px "Public Sans",sans-serif;cursor:pointer;color:var(--ink);text-decoration:none;white-space:nowrap}
-.rgo .go{flex:1;text-align:center;background:var(--brand);border-color:var(--brand);color:#fff}
-.rgo .go:disabled{opacity:.45;cursor:default}
-.rgo #rdir{background:var(--ink);border-color:var(--ink)}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:2px;counter-reset:s}
 .steps li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px}
 .steps li:before{counter-increment:s;content:counter(s);color:var(--muted);font-size:12px;padding-top:2px}
 .steps small{color:var(--muted);font-size:12.5px}
 details.dir summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
-.rprof{display:flex;gap:4px;flex-wrap:wrap}
-.rprof button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:600 13px "Public Sans",sans-serif;cursor:pointer}
-.rprof button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-.rprof .rclose{margin-left:auto;border-color:transparent;color:var(--muted)}
 .pinm{background:none!important;border:0!important}
 .pinm span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font:700 13px "Public Sans",sans-serif;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .mapctl{position:absolute;top:12px;right:60px;z-index:600;display:flex;gap:6px}
@@ -854,11 +857,12 @@ details.dir summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
         <div id="map" role="application" aria-label="Map of Cincinnati neighborhoods colored by how many relevant incidents were reported. Drag to pan, scroll to zoom, click to drop a probe."></div>
         <div class="layers" id="layers" role="group" aria-label="Map layer"><button data-l="safe" aria-pressed="true">Safe colors</button><button data-l="street" aria-pressed="false">Street map</button><button data-l="sat" aria-pressed="false">Satellite</button></div>
         <div class="routebar" id="routebar" hidden>
-          <div class="rrow"><span class="pin a">A</span><div class="search"><input id="ra" type="search" placeholder="Start: search, or click the map" autocomplete="off" aria-label="Route start"><ul id="sugga" class="sugg" role="listbox" hidden></ul></div></div>
-          <div class="rrow"><span class="pin b">B</span><div class="search"><input id="rb" type="search" placeholder="End: search, or click the map" autocomplete="off" aria-label="Route end"><ul id="suggb" class="sugg" role="listbox" hidden></ul></div><button class="rx" id="rswap" title="Swap start and end" aria-label="Swap start and end">⇅</button></div>
-          <div class="rprof" id="rprof" role="group" aria-label="How are you going?"><button data-p="walk">Walk</button><button data-p="jog">Jog</button><button data-p="bike">Bike</button><button data-p="drive">Drive</button><button class="rclose" id="rclose">Close</button></div>
-          <div class="rgo"><button id="rloc" title="Use my current location as the start">◎ My location</button><button id="rfind" class="go" disabled>Find safe routes</button><a id="rdir" class="go" target="_blank" rel="noopener" hidden>▶ Start directions</a></div>
+          <div class="rtop"><span class="rtitle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg>Navigate</span><div class="rprof" id="rprof" role="group" aria-label="How are you going?"><button data-p="walk" title="Walk" aria-label="Walk"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l1.5-6 2.5 2v4M9 11l2-3 3 1 1 3 2 1M11.5 15l1-6"/></svg></button><button data-p="jog" title="Jog" aria-label="Jog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15" cy="4.5" r="1.8"/><path d="M6 20l4-4 2 1 1-4 3 2h3M8 11l3-3 4 .5-2 4.5M13 17l-1 4"/></svg></button><button data-p="bike" title="Bike" aria-label="Bike"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7h-3M14 6h2l1 3"/></svg></button><button data-p="drive" title="Drive" aria-label="Drive"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16v-3.5l1.8-4.6c.2-.5.7-.9 1.3-.9h7.8c.6 0 1.1.4 1.3.9L19 12.5V16"/><path d="M4 16h16v2H4z"/><circle cx="8" cy="18" r="1.2"/><circle cx="16" cy="18" r="1.2"/></svg></button></div><button class="ri" id="rmin" title="Minimize" aria-label="Minimize route box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button class="ri" id="rclose" title="Close navigation" aria-label="Close navigation"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <div class="rrow"><span class="pin a">A</span><div class="search"><input id="ra" type="search" placeholder="Start: search or click map" autocomplete="off" aria-label="Route start"><ul id="sugga" class="sugg" role="listbox" hidden></ul></div><button class="ri" id="rloc" title="Use my location as start" aria-label="Use my location as start"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button></div>
+          <div class="rrow"><span class="pin b">B</span><div class="search"><input id="rb" type="search" placeholder="End: search or click map" autocomplete="off" aria-label="Route end"><ul id="suggb" class="sugg" role="listbox" hidden></ul></div><button class="ri" id="rswap" title="Swap start and end" aria-label="Swap start and end"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button></div>
+          <div class="rgo"><button id="rfind" class="go" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Find safe routes</span></button><a id="rdir" class="go" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Start</span></a></div>
         </div>
+        <button class="routepill" id="routepill" hidden title="Show route box"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z"/></svg><span id="rpilltxt">Route</span></button>
         <div class="mapctl" id="mapctl" hidden><button id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button><button id="clearBtn" title="Clear selection (Esc)">✕ Clear</button></div>
         <div class="hint" id="hint">Drag to pan · scroll to zoom · click to drop a probe</div>
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zall" aria-label="Show whole city" style="font-size:12px">All</button></div>
@@ -1106,11 +1110,12 @@ const PROF={walk:{osrm:"routed-foot",mode:"walk",n:"walk",gm:"walking",f:1},jog:
 const SM=()=>mode.k==="all"?MK.live:mode;const DEFPROF={park:"drive",live:"walk",biz:"walk",jog:"jog",walk:"walk",bike:"bike",learn:"drive",all:"walk"};const TRAVEL=["jog","walk","bike","learn"];
 const routeLayer=L.layerGroup().addTo(map),pinLayer=L.layerGroup().addTo(map);map.createPane("pins").style.zIndex=700;
 const RCOL={safest:"#1F9D57",fastest:"#2D6FBF",other:"#7F8C85"};
-function setRouteUI(){$("routebar").hidden=!RT.on;$("rfind").disabled=!(RT.a&&RT.b)||RT.busy;$("rfind").textContent=RT.routes.length?"Find again":"Find safe routes";const sr=RT.routes[RT.sel];$("rdir").hidden=!sr;$("rfind").hidden=!!sr&&!RT.busy;if(sr)$("rdir").href=gmapsLink(sr,true);$("routeBtn").setAttribute("aria-pressed",RT.on);[...$("rprof").querySelectorAll("button[data-p]")].forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===RT.prof));
-  $("ra").value=RT.a?RT.a.label:"";$("rb").value=RT.b?RT.b.label:"";$("hint").textContent=RT.on?"Click the map to set "+(RT.a?"the end (B)":"the start (A)")+" · drag A or B to move":"Drag to pan · scroll to zoom · click to drop a probe";$("hint").style.opacity=RT.on?1:$("hint").style.opacity}
-function openRoute(on){RT.on=on;if(on){probe=null;selNb=-1;selTrail=-1;if(!RT.routes.length)RT.prof=DEFPROF[mode.k]||"walk";setTimeout(()=>$(RT.a?"rb":"ra").focus(),50)}setRouteUI();$("dotsBtn").disabled=mode.k==="all"&&!on;
+function setRouteUI(){$("routebar").hidden=!RT.on||RT.min;$("routepill").hidden=!RT.on||!RT.min;{const sr=RT.routes[RT.sel];$("rpilltxt").textContent=sr?`${sr.tag} · ${Math.round(sr.min)} min`:RT.a&&RT.b?"Route":"Pick A and B"}$("rfind").disabled=!(RT.a&&RT.b)||RT.busy;$("rfind").querySelector("span").textContent=RT.routes.length?"Find again":"Find safe routes";const sr=RT.routes[RT.sel];$("rdir").hidden=!sr;$("rfind").hidden=!!sr&&!RT.busy;if(sr)$("rdir").href=gmapsLink(sr,true);$("routeBtn").setAttribute("aria-pressed",RT.on);[...$("rprof").querySelectorAll("button[data-p]")].forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===RT.prof));
+  $("ra").value=RT.a?RT.a.label:"";$("rb").value=RT.b?RT.b.label:"";$("hint").textContent=RT.on?(RT.a&&RT.b?"Drag A or B to change the route":"Click the map to set "+(RT.a?"the end (B)":"the start (A)")):"Drag to pan · scroll to zoom · click to drop a probe";$("hint").style.opacity=RT.on?(RT.routes.length?0:1):$("hint").style.opacity}
+function openRoute(on){RT.on=on;RT.min=false;if(on){probe=null;selNb=-1;selTrail=-1;if(!RT.routes.length)RT.prof=DEFPROF[mode.k]||"walk";setTimeout(()=>$(RT.a?"rb":"ra").focus(),50)}setRouteUI();$("dotsBtn").disabled=mode.k==="all"&&!on;
   drawPins();drawRoutes();recolor();panel()}
 $("routeBtn").onclick=()=>openRoute(!RT.on);
+$("rmin").onclick=()=>{RT.min=true;setRouteUI()};$("routepill").onclick=()=>{RT.min=false;setRouteUI()};
 $("rfind").onclick=()=>{if(RT.a&&RT.b)findRoutes()};
 $("rloc").onclick=()=>{if(!navigator.geolocation)return toast("Your browser can't share your location here.");$("rloc").textContent="Locating…";
   navigator.geolocation.getCurrentPosition(p=>{$("rloc").textContent="◎ My location";const ll={lat:p.coords.latitude,lng:p.coords.longitude};if(!cityB.pad(.2).contains(ll))return toast("You seem to be outside Cincinnati, so pick a start on the map instead.");setEnd("a",ll,"My location")},
@@ -1141,7 +1146,7 @@ function scoreRoute(R,m,w){const buf=RT.prof==="drive"?.04:.06,G=.002,g=new Map(
       for(const it of arr){if(seen.has(it[3]))continue;if(segDistMi(it[0],it[1],y1,x1,y2,x2)<=buf){seen.add(it[3]);const [, ,v,r,k]=it;tot+=v;n++;const lab=k===2?(r[2]?"Fatal shooting":"Shooting"):k?crashLab(r):CN[r[2]];cats[lab]=(cats[lab]||0)+1;const s=k===1?r[6]:r[4];if(s>=0)streets[D.ST[s]]=(streets[D.ST[s]]||0)+v}}}}
   const nbs=[];const step=Math.max(1,Math.floor(c.length/40));for(let i=0;i<c.length;i+=step){const j=nbAt({lat:c[i][1],lng:c[i][0]});if(j>=0&&!nbs.includes(j))nbs.push(j)}
   const mi=R.distance/1609.34;return{R,tot,n,cats,streets,rows:seen,nbs,steps:routeSteps(R),mi,min:R.duration/60*PROF[RT.prof].f,coords:c,rate:tot/Math.max(.3,mi)}}
-async function findRoutes(){const P=PROF[RT.prof];RT.busy=true;RT.err=null;RT.routes=[];RT.sel=-1;setRouteUI();$("rfind").textContent="Finding…";drawRoutes();panel();
+async function findRoutes(){const P=PROF[RT.prof];RT.busy=true;RT.err=null;RT.routes=[];RT.sel=-1;setRouteUI();$("rfind").querySelector("span").textContent="Finding…";drawRoutes();panel();
   const a=RT.a,b=RT.b,base=`https://routing.openstreetmap.de/${P.osrm}/route/v1/driving/`,tag=a.lat+","+b.lat+RT.prof;RT.tag=tag;
   const q=(pts,alt)=>fetch(base+pts.map(p=>p.lng.toFixed(6)+","+p.lat.toFixed(6)).join(";")+`?overview=full&geometries=geojson&steps=true&alternatives=${alt?3:"false"}`).then(r=>r.json()).then(j=>j.code==="Ok"?j.routes:[]).catch(()=>[]);
   const dx=(b.lng-a.lng)*kx,dy=b.lat-a.lat,L0=Math.hypot(dx,dy),vias=[];
