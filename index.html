@@ -834,7 +834,7 @@ details.dir summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
   <div class="body">
     <section class="mapcard" aria-label="Map">
       <div class="mh"><div><h1 id="q"></h1><p id="qsub"></p></div>
-        <div class="tools"><div class="search" role="search"><input id="q2" type="search" placeholder="Search a street, place, trail or address" autocomplete="off" aria-label="Search the map" aria-controls="sugg"><ul id="sugg" class="sugg" role="listbox" hidden></ul></div><button class="tbtn rbtn" id="routeBtn" aria-pressed="false">Route A to B</button><button class="tbtn" id="dotsBtn" aria-pressed="true">Icons</button><button class="tbtn" id="radBtn" title="Probe size">Probe: ¼ mi</button></div></div>
+        <div class="tools"><div class="search" role="search"><input id="q2" type="search" placeholder="Search a street, place, trail or address" autocomplete="off" aria-label="Search the map" aria-controls="sugg"><ul id="sugg" class="sugg" role="listbox" hidden></ul></div><button class="tbtn rbtn" id="routeBtn" aria-pressed="false">Navigate routes</button><button class="tbtn" id="dotsBtn" aria-pressed="true">Icons</button><button class="tbtn" id="radBtn" title="Probe size">Probe: ¼ mi</button></div></div>
       <div class="mapwrap" id="mapwrap">
         <div id="map" role="application" aria-label="Map of Cincinnati neighborhoods colored by how many relevant incidents were reported. Drag to pan, scroll to zoom, click to drop a probe."></div>
         <div class="layers" id="layers" role="group" aria-label="Map layer"><button data-l="safe" aria-pressed="true">Safe! colors</button><button data-l="street" aria-pressed="false">Street map</button><button data-l="sat" aria-pressed="false">Satellite</button></div>
@@ -961,7 +961,7 @@ function zoomTo(i){map.flyToBounds(NBB[i],{padding:[40,40],duration:.6,maxZoom:1
 
 // ---------- drawing ----------
 let scores=[],pct=[];
-function recolor(){const w=effWin(mode);scores=nbScores(mode,w);pct=pctl(scores);
+function recolor(){const w=effWin(mode);if(RT.on&&RT.raw&&RT.raw.length&&RT.routes.length&&RT.key!==mode.k+JSON.stringify(w))rankRoutes();scores=nbScores(mode,w);pct=pctl(scores);
   nbLayers.forEach((l,i)=>l.setStyle({fillColor:TIERS[tierOf(pct[i])][1],fillOpacity:FILL[layer],color:i===selNb?"#12201A":(layer==="sat"?"rgba(255,255,255,.8)":"#fff"),weight:i===selNb?3:1}));
   if(selNb>=0)nbLayers[selNb].bringToFront();drawTrails();drawRoutes();drawDots();drawLabels();drawLegend();drawProbe()}
 // ---------- incident icons (canvas layer, Citizen-style) ----------
@@ -989,11 +989,11 @@ function sprite(k,solid){const c=ICOL[k],key=k+(solid?1:0);if(SPR[key])return SP
   const svgs=`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${solid?c:"#fff"}" stroke="${solid?"#fff":c}" stroke-width="${solid?1.4:2}"/><g fill="none" stroke="${solid?"#fff":c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.4 2.4) scale(.8)">${GL[k]}</g></svg>`;
   const im=new Image();im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgs);im.onload=()=>iconLayer&&iconLayer.redraw();SPR[key]=im;return im}
 let pts=[],drawn=[];
-function buildPoints(){pts=[];if(!dotsOn||mode.k==="all")return;const w=effWin(mode),rr=RT.on&&RT.routes[RT.sel];
-  each(mode,w,(lat,lon,v,r,k,h)=>{let ic,lab,st;
+function buildPoints(){pts=[];const rr=RT.on&&RT.routes[RT.sel];if(!dotsOn||(mode.k==="all"&&!rr))return;const w=effWin(mode),M=rr?SM():mode;
+  each(M,w,(lat,lon,v,r,k,h)=>{let ic,lab,st;
     if(k===0){ic=CRIMEIC[r[2]];lab=CN[r[2]];st=r[4]}else if(k===1){ic=r[9]?"bike":r[4]?"walker":"crash";lab=crashLab(r);st=r[6]}else{ic="gun";lab=r[2]?"Fatal shooting":"Shooting";st=r[4]}
     if(rr&&!rr.rows.has(r))return;pts.push({lat,lon,ic,lab,h,st,solid:1})});
-  eachCall(mode,w,r=>(!rr||routeNear(rr.coords,r[0],r[1],.06))&&pts.push({lat:r[0],lon:r[1],ic:CALLIC[r[2]],lab:CALLN[r[2]],h:r[3],st:r[4],solid:0}))}
+  eachCall(M,w,r=>(!rr||routeNear(rr.coords,r[0],r[1],.06))&&pts.push({lat:r[0],lon:r[1],ic:CALLIC[r[2]],lab:CALLN[r[2]],h:r[3],st:r[4],solid:0}))}
 const IconLayer=L.Layer.extend({onAdd(m){this._c=L.DomUtil.create("canvas","leaflet-zoom-hide");this._c.style.pointerEvents="none";m.getPanes().overlayPane.appendChild(this._c);m.on("moveend zoomend resize",this.redraw,this);this.redraw()},
   onRemove(m){this._c.remove();m.off("moveend zoomend resize",this.redraw,this)},
   redraw(){const m=map,c=this._c;if(!c)return;const sz=m.getSize(),dpr=devicePixelRatio||1;L.DomUtil.setPosition(c,m.containerPointToLayerPoint([0,0]));c.width=sz.x*dpr;c.height=sz.y*dpr;c.style.width=sz.x+"px";c.style.height=sz.y+"px";
@@ -1088,18 +1088,19 @@ document.addEventListener("keydown",e=>{const t=e.target.tagName;if(t==="INPUT"|
 // ---------- route A to B ----------
 const RT={on:false,a:null,b:null,prof:"walk",routes:[],sel:-1,busy:false,err:null,rows:null};
 const PROF={walk:{osrm:"routed-foot",mode:"walk",n:"walk",gm:"walking",f:1},jog:{osrm:"routed-foot",mode:"jog",n:"jog",gm:"walking",f:.55},bike:{osrm:"routed-bike",mode:"bike",n:"bike ride",gm:"bicycling",f:1},drive:{osrm:"routed-car",mode:"learn",n:"drive",gm:"driving",f:1}};
+const SM=()=>mode.k==="all"?MK.live:mode;const DEFPROF={park:"drive",live:"walk",biz:"walk",jog:"jog",walk:"walk",bike:"bike",learn:"drive",all:"walk"};const TRAVEL=["jog","walk","bike","learn"];
 const routeLayer=L.layerGroup().addTo(map),pinLayer=L.layerGroup().addTo(map);map.createPane("pins").style.zIndex=700;
 const RCOL={safest:"#1F9D57",fastest:"#2D6FBF",other:"#7F8C85"};
 function setRouteUI(){$("routebar").hidden=!RT.on;$("rfind").disabled=!(RT.a&&RT.b)||RT.busy;$("rfind").textContent=RT.routes.length?"Find again":"Find safe routes";const sr=RT.routes[RT.sel];$("rdir").hidden=!sr;$("rfind").hidden=!!sr&&!RT.busy;if(sr)$("rdir").href=gmapsLink(sr,true);$("routeBtn").setAttribute("aria-pressed",RT.on);[...$("rprof").querySelectorAll("button[data-p]")].forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===RT.prof));
   $("ra").value=RT.a?RT.a.label:"";$("rb").value=RT.b?RT.b.label:"";$("hint").textContent=RT.on?"Click the map to set "+(RT.a?"the end (B)":"the start (A)")+" · drag A or B to move":"Drag to pan · scroll to zoom · click to drop a probe";$("hint").style.opacity=RT.on?1:$("hint").style.opacity}
-function openRoute(on){RT.on=on;setRouteUI();if(on){probe=null;selNb=-1;selTrail=-1;if(!PROF[RT.prof]||mode.k!==PROF[RT.prof].mode){const k=Object.keys(PROF).find(p=>PROF[p].mode===mode.k);if(k)RT.prof=k}setRouteUI();setTimeout(()=>$(RT.a?"rb":"ra").focus(),50)}
+function openRoute(on){RT.on=on;if(on){probe=null;selNb=-1;selTrail=-1;if(!RT.routes.length)RT.prof=DEFPROF[mode.k]||"walk";setTimeout(()=>$(RT.a?"rb":"ra").focus(),50)}setRouteUI();$("dotsBtn").disabled=mode.k==="all"&&!on;
   drawPins();drawRoutes();recolor();panel()}
 $("routeBtn").onclick=()=>openRoute(!RT.on);
 $("rfind").onclick=()=>{if(RT.a&&RT.b)findRoutes()};
 $("rloc").onclick=()=>{if(!navigator.geolocation)return toast("Your browser can't share your location here.");$("rloc").textContent="Locating…";
   navigator.geolocation.getCurrentPosition(p=>{$("rloc").textContent="◎ My location";const ll={lat:p.coords.latitude,lng:p.coords.longitude};if(!cityB.pad(.2).contains(ll))return toast("You seem to be outside Cincinnati, so pick a start on the map instead.");setEnd("a",ll,"My location")},
   ()=>{$("rloc").textContent="◎ My location";toast("Couldn't get your location. Allow location access, or pick a start on the map.")},{enableHighAccuracy:true,timeout:10000})};$("rclose").onclick=()=>openRoute(false);
-$("rprof").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{pushHist();RT.prof=b.dataset.p;setRouteUI();if(mode.k!==PROF[RT.prof].mode)setMode(PROF[RT.prof].mode,true);if(RT.a&&RT.b)findRoutes();else panel()});
+$("rprof").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{pushHist();RT.prof=b.dataset.p;setRouteUI();if(TRAVEL.includes(mode.k)&&mode.k!==PROF[RT.prof].mode)setMode(PROF[RT.prof].mode,true);if(RT.a&&RT.b)findRoutes();else panel()});
 $("rswap").onclick=()=>{pushHist();[RT.a,RT.b]=[RT.b,RT.a];setRouteUI();drawPins();if(RT.a&&RT.b)findRoutes()};
 attachSearch($("ra"),$("sugga"),async o=>{const p=await resolvePlace(o);if(p)setEnd("a",p,p.label)});
 attachSearch($("rb"),$("suggb"),async o=>{const p=await resolvePlace(o);if(p)setEnd("b",p,p.label)});
@@ -1125,7 +1126,7 @@ function scoreRoute(R,m,w){const buf=RT.prof==="drive"?.04:.06,G=.002,g=new Map(
       for(const it of arr){if(seen.has(it[3]))continue;if(segDistMi(it[0],it[1],y1,x1,y2,x2)<=buf){seen.add(it[3]);const [, ,v,r,k]=it;tot+=v;n++;const lab=k===2?(r[2]?"Fatal shooting":"Shooting"):k?crashLab(r):CN[r[2]];cats[lab]=(cats[lab]||0)+1;const s=k===1?r[6]:r[4];if(s>=0)streets[D.ST[s]]=(streets[D.ST[s]]||0)+v}}}}
   const nbs=[];const step=Math.max(1,Math.floor(c.length/40));for(let i=0;i<c.length;i+=step){const j=nbAt({lat:c[i][1],lng:c[i][0]});if(j>=0&&!nbs.includes(j))nbs.push(j)}
   const mi=R.distance/1609.34;return{R,tot,n,cats,streets,rows:seen,nbs,steps:routeSteps(R),mi,min:R.duration/60*PROF[RT.prof].f,coords:c,rate:tot/Math.max(.3,mi)}}
-async function findRoutes(){const P=PROF[RT.prof];if(mode.k!==P.mode)setMode(P.mode,true);RT.busy=true;RT.err=null;RT.routes=[];RT.sel=-1;setRouteUI();$("rfind").textContent="Finding…";drawRoutes();panel();
+async function findRoutes(){const P=PROF[RT.prof];RT.busy=true;RT.err=null;RT.routes=[];RT.sel=-1;setRouteUI();$("rfind").textContent="Finding…";drawRoutes();panel();
   const a=RT.a,b=RT.b,base=`https://routing.openstreetmap.de/${P.osrm}/route/v1/driving/`,tag=a.lat+","+b.lat+RT.prof;RT.tag=tag;
   const q=(pts,alt)=>fetch(base+pts.map(p=>p.lng.toFixed(6)+","+p.lat.toFixed(6)).join(";")+`?overview=full&geometries=geojson&steps=true&alternatives=${alt?3:"false"}`).then(r=>r.json()).then(j=>j.code==="Ok"?j.routes:[]).catch(()=>[]);
   const dx=(b.lng-a.lng)*kx,dy=b.lat-a.lat,L0=Math.hypot(dx,dy),vias=[];
@@ -1136,12 +1137,13 @@ async function findRoutes(){const P=PROF[RT.prof];if(mode.k!==P.mode)setMode(P.m
   const fast=Math.min(...all.map(r=>r.duration));all=all.filter(r=>r.duration<=fast*1.8);
   const sig=r=>{const c=r.geometry.coordinates,o=[];for(let i=0;i<=12;i++)o.push(c[Math.floor(i/12*(c.length-1))]);return o};
   const uniq=[];for(const r of all){const s=sig(r);if(uniq.some(u=>{const t=sig(u);return s.reduce((x,p,i)=>x+distMi(p[1],p[0],t[i][1],t[i][0]),0)/s.length<.04}))continue;uniq.push(r)}
-  const m=mode,w=effWin(m);let sc=uniq.slice(0,5).map(r=>scoreRoute(r,m,w));
+  RT.raw=uniq.slice(0,5);rankRoutes();drawRoutes(true);recolor();panel()}
+function rankRoutes(){const m=SM(),w=effWin(m===mode?mode:m);RT.key=mode.k+JSON.stringify(effWin(mode));const keepI=RT.routes[RT.sel]&&RT.routes[RT.sel].R;let sc=RT.raw.map(r=>scoreRoute(r,m,effWin(mode)));
   const fi=sc.reduce((x,r,i)=>r.min<sc[x].min?i:x,0),si=sc.reduce((x,r,i)=>(r.n<sc[x].n||(r.n===sc[x].n&&(r.tot<sc[x].tot-1e-9||(Math.abs(r.tot-sc[x].tot)<1e-9&&r.min<sc[x].min))))?i:x,0);
   sc.forEach((r,i)=>r.tag=i===si&&i===fi?"Fastest and safest":i===si?"Safest":i===fi?"Fastest":"Another option");
   sc.forEach((r,i)=>r.col=i===si?RCOL.safest:i===fi?RCOL.fastest:RCOL.other);
   sc.sort((x,y)=>(y.tag==="Safest"||y.tag==="Fastest and safest")-(x.tag==="Safest"||x.tag==="Fastest and safest")||(y.tag==="Fastest")-(x.tag==="Fastest")||x.n-y.n||x.min-y.min);sc=sc.slice(0,4);
-  RT.routes=sc;RT.sel=0;RT.fast=sc.find(r=>r.tag.startsWith("Fastest"));setRouteUI();drawRoutes(true);recolor();panel()}
+  RT.routes=sc;RT.sel=Math.max(0,sc.findIndex(r=>r.R===keepI));RT.fast=sc.find(r=>r.tag.startsWith("Fastest"));setRouteUI()}
 function selectRoute(i){pushHist();RT.sel=i;setRouteUI();drawRoutes(true);drawDots();panel()}
 function drawRoutes(fit){routeLayer.clearLayers();if(!RT.on||!RT.routes.length)return;
   const order=RT.routes.map((r,i)=>i).sort((x,y)=>(x===RT.sel)-(y===RT.sel));
@@ -1152,8 +1154,8 @@ function drawRoutes(fit){routeLayer.clearLayers();if(!RT.on||!RT.routes.length)r
   if(fit&&RT.sel>=0){const s=RT.routes[RT.sel];map.flyToBounds(L.latLngBounds(s.coords.map(c=>[c[1],c[0]])),{padding:[70,70],duration:.6,maxZoom:16})}}
 function gmapsLink(r,nav){const c=r.coords,wp=[];for(let k=1;k<=6;k++){const p=c[Math.floor(k/7*(c.length-1))];wp.push(p[1].toFixed(5)+","+p[0].toFixed(5))}
   return `https://www.google.com/maps/dir/?api=1&origin=${RT.a.lat},${RT.a.lng}&destination=${RT.b.lat},${RT.b.lng}&travelmode=${PROF[RT.prof].gm}&waypoints=${encodeURIComponent(wp.join("|"))}${nav?"&dir_action=navigate":""}`}
-function routePanel(parts){const m=mode,w=effWin(m),P=PROF[RT.prof];
-  parts.push(`<div class="sec"><p class="how"><b>Plan a ${P.n}:</b> set a start (A) and an end (B) with the boxes on the map, or click the map. Safe! asks for a few routes, counts what was reported along each one${w?" between "+winLabel(w):""}, and suggests the safest.</p></div>`);
+function routePanel(parts){const m=mode,w=effWin(m),P=PROF[RT.prof],M=SM();
+  parts.push(`<div class="sec"><p class="how"><b>Plan a ${P.n}:</b> set a start (A) and an end (B) with the boxes on the map, or click the map. Safe! asks for a few routes, counts the ${({park:"car break-ins and thefts",live:"crime and crashes",biz:"thefts, burglaries and robberies",jog:"assaults, robberies and crashes",walk:"assaults, robberies and crashes",bike:"crashes, robberies and assaults",learn:"crashes",all:"crime and crashes"})[m.k]} reported along each one${w?" between "+winLabel(w):""}, and suggests the safest.</p></div>`);
   if(RT.busy){parts.push(`<div class="sec"><p class="how">Finding routes…</p></div>`);return}
   if(RT.err){parts.push(`<div class="sec"><p class="how">${RT.err}</p></div>`);return}
   if(!RT.routes.length){parts.push(`<div class="sec"><p class="how">${RT.a?"Now pick the end (B).":"Start by picking A."}</p></div>`);return}
@@ -1167,6 +1169,11 @@ function routePanel(parts){const m=mode,w=effWin(m),P=PROF[RT.prof];
   const sts=Object.entries(r.streets).sort((a,b)=>b[1]-a[1]).slice(0,3);
   if(sts.length)parts.push(`<div class="sec"><p class="sh">Stretches to stay alert on</p><div class="streets">${sts.map(([n,v])=>`<div class="st"><span>${titleCase(n)}</span><b>${fmt(v)}</b></div>`).join("")}</div></div>`);
   if(r.nbs.length)parts.push(`<div class="sec"><p class="sh">Neighborhoods you pass</p><div class="nbchips">${r.nbs.map(i=>`<span><i style="background:${TIERS[tierOf(pct[i])][1]}"></i>${NBN[i]}</span>`).join("")}</div></div>`);
+  if(RT.b){const old=probe;probe={lat:RT.b.lat,lon:RT.b.lng};const ps=probeStats(M,w);probe=old;const t=TIERS[tierForDensity(M,w,ps.dens)],top=Object.entries(ps.cats).sort((a,b)=>b[1]-a[1]).slice(0,2);
+    const head={park:"Parking at your destination",live:"Renting near your destination",biz:"Business near your destination"}[m.k]||"Around your destination";
+    const act=m.k==="park"?(t[0]==="Safe!"||t[0]==="Pretty safe"?"Street parking looks fine here. Still leave nothing in sight.":"Car crime is common here. A garage or a lit, busy lot is the safer bet."):m.k==="live"?"Check the block at night before you sign a lease.":m.k==="biz"?"Ask nearby shop owners about theft and hours.":"";
+    const lk=m.k==="park"?`<a class="lnk" href="https://www.google.com/maps/search/${encodeURIComponent("parking garage")}/@${RT.b.lat},${RT.b.lng},16z" target="_blank" rel="noopener">Parking garages near B<small>Google Maps, opens in a new tab</small><span aria-hidden="true">↗</span></a>`:m.k==="live"?`<a class="lnk" href="https://www.zillow.com/homes/for_rent/?searchQueryState=${encodeURIComponent(JSON.stringify({mapBounds:{north:RT.b.lat+.008,south:RT.b.lat-.008,east:RT.b.lng+.01,west:RT.b.lng-.01},isMapVisible:true}))}" target="_blank" rel="noopener">Homes for rent near B<small>Zillow map, opens in a new tab</small><span aria-hidden="true">↗</span></a>`:m.k==="biz"?`<a class="lnk" href="https://www.loopnet.com/search/retail-space/cincinnati-oh/for-lease/" target="_blank" rel="noopener">Retail space for lease<small>LoopNet, opens in a new tab</small><span aria-hidden="true">↗</span></a>`:"";
+    parts.push(`<div class="sec"><p class="sh">${head} (B, within ${rad===.25?"¼":"½"} mi)</p><div class="verdict ${t[2]==="#fff"?"":"light"}" style="background:${t[1]}"><div class="big" style="font-size:28px">${t[0]}</div><div class="why">${ps.n?`${ps.n} relevant ${ps.n===1?"report":"reports"} in 12 months${top.length?": mostly "+top.map(x=>x[0].toLowerCase()).join(" and "):""}.`:"Nothing relevant was reported nearby."} ${act}</div></div>${lk?`<div class="links" style="margin-top:8px">${lk}</div>`:""}</div>`)}
   if(r.steps&&r.steps.length)parts.push(`<div class="sec"><details class="dir" open><summary>Directions · ${r.steps.length} steps</summary><ol class="steps">${r.steps.map(x=>`<li><span>${esc(x.t)}</span><small>${x.d<1?"":x.d>=160?(x.d/1609.34).toFixed(1)+" mi":Math.round(x.d*3.281/10)*10+" ft"}</small></li>`).join("")}</ol></details></div>`);
   parts.push(`<div class="sec"><p class="sh">Go</p><div class="links"><a class="lnk" href="${gmapsLink(r)}" target="_blank" rel="noopener">Open this route in Google Maps<small>Turn-by-turn ${P.gm} directions, opens in a new tab</small><span aria-hidden="true">↗</span></a></div></div>`);
   parts.push(`<div class="sec"><p class="sh">Tips</p><ul class="tips">${m.tips.map(t=>`<li>${t}</li>`).join("")}</ul></div>`)}
@@ -1274,8 +1281,8 @@ $("play").onclick=()=>{if(playing){stopPlay();return}$("playIcon").setAttribute(
 
 // ---------- modes ----------
 MODES.forEach(m=>{const b=document.createElement("button");b.className="mode";b.innerHTML=m.ic+m.n;b.onclick=()=>setMode(m.k);$("modes").appendChild(b)});
-function setMode(k,keep){stopPlay();mode=MK[k];win=undefined;if(!keep&&RT.on&&!Object.values(PROF).some(p=>p.mode===k))openRoute(false);if(!keep&&RT.on){const pk=Object.keys(PROF).find(p=>PROF[p].mode===k);if(pk&&pk!==RT.prof){RT.prof=pk;setRouteUI();if(RT.a&&RT.b)setTimeout(findRoutes,0)}}[...$("modes").children].forEach((b,i)=>b.setAttribute("aria-pressed",MODES[i].k===k));
-  $("q").textContent=mode.q;$("qsub").textContent=mode.sub;$("dotsBtn").disabled=mode.k==="all";syncTime();recolor();panel()}
+function setMode(k,keep){stopPlay();mode=MK[k];win=undefined;if(!keep&&RT.on&&TRAVEL.includes(k)){const pk=DEFPROF[k];if(pk!==RT.prof){RT.prof=pk;RT.routes=[];RT.raw=null;RT.sel=-1;drawRoutes();setRouteUI();if(RT.a&&RT.b)setTimeout(findRoutes,0)}}[...$("modes").children].forEach((b,i)=>b.setAttribute("aria-pressed",MODES[i].k===k));
+  $("q").textContent=mode.q;$("qsub").textContent=mode.sub;$("dotsBtn").disabled=mode.k==="all"&&!RT.on;syncTime();recolor();panel()}
 
 let lastBig=null;map.on("zoomend",()=>{const b=map.getZoom()>=14;if(b!==lastBig){lastBig=b;panel()}});
 new ResizeObserver(()=>map.invalidateSize()).observe($("mapwrap"));
