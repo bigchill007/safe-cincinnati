@@ -1019,7 +1019,7 @@ const IconLayer=L.Layer.extend({onAdd(m){this._c=L.DomUtil.create("canvas","leaf
     const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);const z=m.getZoom(),b=m.getBounds().pad(.05);drawn=[];
     const big=z>=14,S=z>=16?26:z>=15?24:20;
     if(!big){for(const p of pts){if(!b.contains([p.lat,p.lon]))continue;const q=m.latLngToContainerPoint([p.lat,p.lon]);
-      const dk=layer==="sat"?"#fff":"rgba(18,32,26,.85)";g.beginPath();g.arc(q.x,q.y,p.solid?2.8:1.9,0,7);if(p.solid){g.fillStyle=ICOL[p.ic];g.fill();g.lineWidth=1;g.strokeStyle=dk;g.stroke()}else{g.globalAlpha=.8;g.lineWidth=1.1;g.strokeStyle=ICOL[p.ic];g.stroke();g.globalAlpha=1}}return}
+      const dk=layer==="sat"?"#fff":"#6B7470";g.beginPath();g.arc(q.x,q.y,p.solid?2.8:1.9,0,7);if(p.solid){g.fillStyle=ICOL[p.ic];g.fill();g.lineWidth=1;g.strokeStyle=dk;g.stroke()}else{g.globalAlpha=.8;g.lineWidth=1.1;g.strokeStyle=ICOL[p.ic];g.stroke();g.globalAlpha=1}}return}
     // icon zoom: one icon per cell (most serious wins) with a count badge, so the map stays readable
     const cell=z>=17?S+8:z>=16?S*1.6:S*2.1,cells=new Map();
     for(const p of pts){if(!b.contains([p.lat,p.lon]))continue;const q=m.latLngToContainerPoint([p.lat,p.lon]),k=Math.floor(q.x/cell)+","+Math.floor(q.y/cell);
