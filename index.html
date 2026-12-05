@@ -732,6 +732,16 @@ header{display:flex;align-items:center;gap:18px;padding:12px 20px 10px}
 .pin{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12px "Public Sans",sans-serif;flex:none;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .pin.a{background:#12201A}.pin.b{background:#1F7A4D}
 .rx{border:0;background:var(--soft);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px}
+.rgo{display:flex;gap:6px;align-items:center}
+.rgo button,.rgo a{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:600 13.5px "Public Sans",sans-serif;cursor:pointer;color:var(--ink);text-decoration:none;white-space:nowrap}
+.rgo .go{flex:1;text-align:center;background:var(--brand);border-color:var(--brand);color:#fff}
+.rgo .go:disabled{opacity:.45;cursor:default}
+.rgo #rdir{background:var(--ink);border-color:var(--ink)}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:2px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.steps li:before{counter-increment:s;content:counter(s);color:var(--muted);font-size:12px;padding-top:2px}
+.steps small{color:var(--muted);font-size:12.5px}
+details.dir summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
 .rprof{display:flex;gap:4px;flex-wrap:wrap}
 .rprof button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:600 13px "Public Sans",sans-serif;cursor:pointer}
 .rprof button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -832,6 +842,7 @@ header{display:flex;align-items:center;gap:18px;padding:12px 20px 10px}
           <div class="rrow"><span class="pin a">A</span><div class="search"><input id="ra" type="search" placeholder="Start: search, or click the map" autocomplete="off" aria-label="Route start"><ul id="sugga" class="sugg" role="listbox" hidden></ul></div></div>
           <div class="rrow"><span class="pin b">B</span><div class="search"><input id="rb" type="search" placeholder="End: search, or click the map" autocomplete="off" aria-label="Route end"><ul id="suggb" class="sugg" role="listbox" hidden></ul></div><button class="rx" id="rswap" title="Swap start and end" aria-label="Swap start and end">⇅</button></div>
           <div class="rprof" id="rprof" role="group" aria-label="How are you going?"><button data-p="walk">Walk</button><button data-p="jog">Jog</button><button data-p="bike">Bike</button><button data-p="drive">Drive</button><button class="rclose" id="rclose">Close</button></div>
+          <div class="rgo"><button id="rloc" title="Use my current location as the start">◎ My location</button><button id="rfind" class="go" disabled>Find safe routes</button><a id="rdir" class="go" target="_blank" rel="noopener" hidden>▶ Start directions</a></div>
         </div>
         <div class="mapctl" id="mapctl" hidden><button id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button><button id="clearBtn" title="Clear selection (Esc)">✕ Clear</button></div>
         <div class="hint" id="hint">Drag to pan · scroll to zoom · click to drop a probe</div>
@@ -1077,26 +1088,35 @@ document.addEventListener("keydown",e=>{const t=e.target.tagName;if(t==="INPUT"|
 // ---------- route A to B ----------
 const RT={on:false,a:null,b:null,prof:"walk",routes:[],sel:-1,busy:false,err:null,rows:null};
 const PROF={walk:{osrm:"routed-foot",mode:"walk",n:"walk",gm:"walking",f:1},jog:{osrm:"routed-foot",mode:"jog",n:"jog",gm:"walking",f:.55},bike:{osrm:"routed-bike",mode:"bike",n:"bike ride",gm:"bicycling",f:1},drive:{osrm:"routed-car",mode:"learn",n:"drive",gm:"driving",f:1}};
-const routeLayer=L.layerGroup().addTo(map),pinLayer=L.layerGroup().addTo(map);
+const routeLayer=L.layerGroup().addTo(map),pinLayer=L.layerGroup().addTo(map);map.createPane("pins").style.zIndex=700;
 const RCOL={safest:"#1F9D57",fastest:"#2D6FBF",other:"#7F8C85"};
-function setRouteUI(){$("routebar").hidden=!RT.on;$("routeBtn").setAttribute("aria-pressed",RT.on);[...$("rprof").querySelectorAll("button[data-p]")].forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===RT.prof));
+function setRouteUI(){$("routebar").hidden=!RT.on;$("rfind").disabled=!(RT.a&&RT.b)||RT.busy;$("rfind").textContent=RT.routes.length?"Find again":"Find safe routes";const sr=RT.routes[RT.sel];$("rdir").hidden=!sr;$("rfind").hidden=!!sr&&!RT.busy;if(sr)$("rdir").href=gmapsLink(sr,true);$("routeBtn").setAttribute("aria-pressed",RT.on);[...$("rprof").querySelectorAll("button[data-p]")].forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===RT.prof));
   $("ra").value=RT.a?RT.a.label:"";$("rb").value=RT.b?RT.b.label:"";$("hint").textContent=RT.on?"Click the map to set "+(RT.a?"the end (B)":"the start (A)")+" · drag A or B to move":"Drag to pan · scroll to zoom · click to drop a probe";$("hint").style.opacity=RT.on?1:$("hint").style.opacity}
 function openRoute(on){RT.on=on;setRouteUI();if(on){probe=null;selNb=-1;selTrail=-1;if(!PROF[RT.prof]||mode.k!==PROF[RT.prof].mode){const k=Object.keys(PROF).find(p=>PROF[p].mode===mode.k);if(k)RT.prof=k}setRouteUI();setTimeout(()=>$(RT.a?"rb":"ra").focus(),50)}
   drawPins();drawRoutes();recolor();panel()}
-$("routeBtn").onclick=()=>openRoute(!RT.on);$("rclose").onclick=()=>openRoute(false);
+$("routeBtn").onclick=()=>openRoute(!RT.on);
+$("rfind").onclick=()=>{if(RT.a&&RT.b)findRoutes()};
+$("rloc").onclick=()=>{if(!navigator.geolocation)return toast("Your browser can't share your location here.");$("rloc").textContent="Locating…";
+  navigator.geolocation.getCurrentPosition(p=>{$("rloc").textContent="◎ My location";const ll={lat:p.coords.latitude,lng:p.coords.longitude};if(!cityB.pad(.2).contains(ll))return toast("You seem to be outside Cincinnati, so pick a start on the map instead.");setEnd("a",ll,"My location")},
+  ()=>{$("rloc").textContent="◎ My location";toast("Couldn't get your location. Allow location access, or pick a start on the map.")},{enableHighAccuracy:true,timeout:10000})};$("rclose").onclick=()=>openRoute(false);
 $("rprof").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{pushHist();RT.prof=b.dataset.p;setRouteUI();if(mode.k!==PROF[RT.prof].mode)setMode(PROF[RT.prof].mode,true);if(RT.a&&RT.b)findRoutes();else panel()});
 $("rswap").onclick=()=>{pushHist();[RT.a,RT.b]=[RT.b,RT.a];setRouteUI();drawPins();if(RT.a&&RT.b)findRoutes()};
 attachSearch($("ra"),$("sugga"),async o=>{const p=await resolvePlace(o);if(p)setEnd("a",p,p.label)});
 attachSearch($("rb"),$("suggb"),async o=>{const p=await resolvePlace(o);if(p)setEnd("b",p,p.label)});
-function setEnd(w,ll,label,noHist){if(!noHist)pushHist();RT[w]={lat:ll.lat,lng:ll.lng,label:label||"Dropped pin"};setRouteUI();drawPins();
+function setEnd(w,ll,label,noHist){if(!noHist)pushHist();RT[w]={lat:ll.lat,lng:ll.lng,label:label||"Dropped pin"};RT.routes=[];RT.sel=-1;drawRoutes();setRouteUI();drawPins();
   if(!label)revGeo(w);if(RT.a&&RT.b)findRoutes();else{map.panTo(ll);panel()}}
 async function revGeo(w){const p=RT[w];try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat=${p.lat}&lon=${p.lng}`).then(x=>x.json());const a=r.address||{};const t=[a.house_number,a.road].filter(Boolean).join(" ")||a.neighbourhood||a.suburb;if(t&&RT[w]===p){p.label=t;setRouteUI();panel()}}catch(e){}}
 function routeClick(ll){setEnd(RT.a?"b":"a",ll,null)}
 function drawPins(){pinLayer.clearLayers();if(!RT.on)return;[["a","A","#12201A"],["b","B","#1F7A4D"]].forEach(([w,t,c])=>{const p=RT[w];if(!p)return;
-  const m=L.marker([p.lat,p.lng],{draggable:true,icon:L.divIcon({className:"pinm",html:`<span style="background:${c}">${t}</span>`,iconSize:[28,28],iconAnchor:[14,14]}),keyboard:false,zIndexOffset:1000}).addTo(pinLayer);
+  const m=L.marker([p.lat,p.lng],{draggable:true,icon:L.divIcon({className:"pinm",html:`<span style="background:${c}">${t}</span>`,iconSize:[28,28],iconAnchor:[14,14]}),keyboard:false,zIndexOffset:1000,pane:"pins"}).addTo(pinLayer);
   m.on("dragend",e=>setEnd(w,e.target.getLatLng(),null))})}
 const segDistMi=(py,px,ay,ax,by,bx)=>{const X=x=>x*69*kx,Y=y=>y*69;const vx=X(bx)-X(ax),vy=Y(by)-Y(ay),wx=X(px)-X(ax),wy=Y(py)-Y(ay),L2=vx*vx+vy*vy;let t=L2?(wx*vx+wy*vy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(wx-t*vx,wy-t*vy)};
 function routeNear(coords,lat,lon,buf){for(let i=0;i<coords.length-1;i++){const [x1,y1]=coords[i],[x2,y2]=coords[i+1];if(lat<Math.min(y1,y2)-.002||lat>Math.max(y1,y2)+.002||lon<Math.min(x1,x2)-.0026||lon>Math.max(x1,x2)+.0026)continue;if(segDistMi(lat,lon,y1,x1,y2,x2)<=buf)return true}return false}
+function routeSteps(R){const out=[];(R.legs||[]).forEach((lg,li)=>(lg.steps||[]).forEach(st=>{const mv=st.maneuver||{},t=mv.type,md=(mv.modifier||"").replace("sharp ","sharp ").replace("slight ","slight "),nm=st.name||"the path";
+    let txt;if(t==="depart")txt=`Head ${{north:"north",south:"south",east:"east",west:"west"}[dirOf(mv.bearing_after)]||"out"} on ${nm}`;else if(t==="arrive"){if(li<R.legs.length-1)return;txt="Arrive at "+(RT.b&&RT.b.label||"your destination")}
+    else if(t==="roundabout"||t==="rotary")txt=`At the roundabout, take exit ${mv.exit||""} onto ${nm}`;else if(md==="straight"||t==="new name"||t==="continue")txt=`Continue on ${nm}`;else txt=`${md?("Turn "+md).replace("Turn uturn","Make a U-turn"):"Continue"} onto ${nm}`;
+    const last=out[out.length-1];if(last&&last.t===txt){last.d+=st.distance;return}out.push({t:txt,d:st.distance})}));return out.filter((x,i)=>x.d>5||i===0||i===out.length-1)}
+const dirOf=b=>b==null?"":["north","east","south","west"][Math.round(((b%360)+360)%360/90)%4];
 function scoreRoute(R,m,w){const buf=RT.prof==="drive"?.04:.06,G=.002,g=new Map();
   each(m,w,(lat,lon,v,r,k,h)=>{const key=Math.floor(lat/G)+","+Math.floor(lon/G);let a=g.get(key);if(!a)g.set(key,a=[]);a.push([lat,lon,v,r,k])});
   const c=R.geometry.coordinates,seen=new Set();let tot=0,n=0;const cats={},streets={};
@@ -1104,14 +1124,14 @@ function scoreRoute(R,m,w){const buf=RT.prof==="drive"?.04:.06,G=.002,g=new Map(
     for(let a=Math.floor(Math.min(y1,y2)/G)-1;a<=Math.floor(Math.max(y1,y2)/G)+1;a++)for(let b=Math.floor(Math.min(x1,x2)/G)-1;b<=Math.floor(Math.max(x1,x2)/G)+1;b++){const arr=g.get(a+","+b);if(!arr)continue;
       for(const it of arr){if(seen.has(it[3]))continue;if(segDistMi(it[0],it[1],y1,x1,y2,x2)<=buf){seen.add(it[3]);const [, ,v,r,k]=it;tot+=v;n++;const lab=k===2?(r[2]?"Fatal shooting":"Shooting"):k?crashLab(r):CN[r[2]];cats[lab]=(cats[lab]||0)+1;const s=k===1?r[6]:r[4];if(s>=0)streets[D.ST[s]]=(streets[D.ST[s]]||0)+v}}}}
   const nbs=[];const step=Math.max(1,Math.floor(c.length/40));for(let i=0;i<c.length;i+=step){const j=nbAt({lat:c[i][1],lng:c[i][0]});if(j>=0&&!nbs.includes(j))nbs.push(j)}
-  const mi=R.distance/1609.34;return{R,tot,n,cats,streets,rows:seen,nbs,mi,min:R.duration/60*PROF[RT.prof].f,coords:c,rate:tot/Math.max(.3,mi)}}
-async function findRoutes(){const P=PROF[RT.prof];if(mode.k!==P.mode)setMode(P.mode,true);RT.busy=true;RT.err=null;RT.routes=[];RT.sel=-1;drawRoutes();panel();
+  const mi=R.distance/1609.34;return{R,tot,n,cats,streets,rows:seen,nbs,steps:routeSteps(R),mi,min:R.duration/60*PROF[RT.prof].f,coords:c,rate:tot/Math.max(.3,mi)}}
+async function findRoutes(){const P=PROF[RT.prof];if(mode.k!==P.mode)setMode(P.mode,true);RT.busy=true;RT.err=null;RT.routes=[];RT.sel=-1;setRouteUI();$("rfind").textContent="Finding…";drawRoutes();panel();
   const a=RT.a,b=RT.b,base=`https://routing.openstreetmap.de/${P.osrm}/route/v1/driving/`,tag=a.lat+","+b.lat+RT.prof;RT.tag=tag;
-  const q=(pts,alt)=>fetch(base+pts.map(p=>p.lng.toFixed(6)+","+p.lat.toFixed(6)).join(";")+`?overview=full&geometries=geojson&alternatives=${alt?3:"false"}`).then(r=>r.json()).then(j=>j.code==="Ok"?j.routes:[]).catch(()=>[]);
+  const q=(pts,alt)=>fetch(base+pts.map(p=>p.lng.toFixed(6)+","+p.lat.toFixed(6)).join(";")+`?overview=full&geometries=geojson&steps=true&alternatives=${alt?3:"false"}`).then(r=>r.json()).then(j=>j.code==="Ok"?j.routes:[]).catch(()=>[]);
   const dx=(b.lng-a.lng)*kx,dy=b.lat-a.lat,L0=Math.hypot(dx,dy),vias=[];
   if(L0>.004)for(const f of [-.3,-.15,.15,.3]){const off=Math.sign(f)*Math.min(.02,Math.max(.004,Math.abs(f)*L0)),mx=(a.lng+b.lng)/2,my=(a.lat+b.lat)/2;vias.push({lat:my+dx/L0*off,lng:mx-dy/L0*off/kx})}
   const got=await Promise.all([q([a,b],true),...vias.map(v=>q([a,v,b],false))]);if(RT.tag!==tag)return;
-  let all=got.flat();RT.busy=false;
+  let all=got.flat();RT.busy=false;setRouteUI();
   if(!all.length){RT.err="The route service didn't answer. Routing needs the full web version (bigchill007.github.io/safe-cincinnati) and an internet connection.";panel();return}
   const fast=Math.min(...all.map(r=>r.duration));all=all.filter(r=>r.duration<=fast*1.8);
   const sig=r=>{const c=r.geometry.coordinates,o=[];for(let i=0;i<=12;i++)o.push(c[Math.floor(i/12*(c.length-1))]);return o};
@@ -1121,8 +1141,8 @@ async function findRoutes(){const P=PROF[RT.prof];if(mode.k!==P.mode)setMode(P.m
   sc.forEach((r,i)=>r.tag=i===si&&i===fi?"Fastest and safest":i===si?"Safest":i===fi?"Fastest":"Another option");
   sc.forEach((r,i)=>r.col=i===si?RCOL.safest:i===fi?RCOL.fastest:RCOL.other);
   sc.sort((x,y)=>(y.tag==="Safest"||y.tag==="Fastest and safest")-(x.tag==="Safest"||x.tag==="Fastest and safest")||(y.tag==="Fastest")-(x.tag==="Fastest")||x.n-y.n||x.min-y.min);sc=sc.slice(0,4);
-  RT.routes=sc;RT.sel=0;RT.fast=sc.find(r=>r.tag.startsWith("Fastest"));drawRoutes(true);recolor();panel()}
-function selectRoute(i){pushHist();RT.sel=i;drawRoutes(true);drawDots();panel()}
+  RT.routes=sc;RT.sel=0;RT.fast=sc.find(r=>r.tag.startsWith("Fastest"));setRouteUI();drawRoutes(true);recolor();panel()}
+function selectRoute(i){pushHist();RT.sel=i;setRouteUI();drawRoutes(true);drawDots();panel()}
 function drawRoutes(fit){routeLayer.clearLayers();if(!RT.on||!RT.routes.length)return;
   const order=RT.routes.map((r,i)=>i).sort((x,y)=>(x===RT.sel)-(y===RT.sel));
   order.forEach(i=>{const r=RT.routes[i],ll=r.coords.map(c=>[c[1],c[0]]),sel=i===RT.sel;
@@ -1130,8 +1150,8 @@ function drawRoutes(fit){routeLayer.clearLayers();if(!RT.on||!RT.routes.length)r
     const pl=L.polyline(ll,{renderer:rend,color:r.col,weight:sel?7:5,opacity:sel?1:.75,dashArray:sel?null:"2 9"}).addTo(routeLayer);
     pl.on("click",e=>{L.DomEvent.stopPropagation(e);selectRoute(i)});pl.on("mousemove",e=>{if(!iconHover)showTip(e.originalEvent,`<b>${r.tag}</b> · ${Math.round(r.min)} min · ${r.mi.toFixed(1)} mi<br>${r.n} relevant ${r.n===1?"report":"reports"} along it<br><span style="opacity:.75">${sel?"Selected":"Click to explore this route"}</span>`)});pl.on("mouseout",hideTip)});
   if(fit&&RT.sel>=0){const s=RT.routes[RT.sel];map.flyToBounds(L.latLngBounds(s.coords.map(c=>[c[1],c[0]])),{padding:[70,70],duration:.6,maxZoom:16})}}
-function gmapsLink(r){const c=r.coords,wp=[];for(let k=1;k<=6;k++){const p=c[Math.floor(k/7*(c.length-1))];wp.push(p[1].toFixed(5)+","+p[0].toFixed(5))}
-  return `https://www.google.com/maps/dir/?api=1&origin=${RT.a.lat},${RT.a.lng}&destination=${RT.b.lat},${RT.b.lng}&travelmode=${PROF[RT.prof].gm}&waypoints=${encodeURIComponent(wp.join("|"))}`}
+function gmapsLink(r,nav){const c=r.coords,wp=[];for(let k=1;k<=6;k++){const p=c[Math.floor(k/7*(c.length-1))];wp.push(p[1].toFixed(5)+","+p[0].toFixed(5))}
+  return `https://www.google.com/maps/dir/?api=1&origin=${RT.a.lat},${RT.a.lng}&destination=${RT.b.lat},${RT.b.lng}&travelmode=${PROF[RT.prof].gm}&waypoints=${encodeURIComponent(wp.join("|"))}${nav?"&dir_action=navigate":""}`}
 function routePanel(parts){const m=mode,w=effWin(m),P=PROF[RT.prof];
   parts.push(`<div class="sec"><p class="how"><b>Plan a ${P.n}:</b> set a start (A) and an end (B) with the boxes on the map, or click the map. Safe! asks for a few routes, counts what was reported along each one${w?" between "+winLabel(w):""}, and suggests the safest.</p></div>`);
   if(RT.busy){parts.push(`<div class="sec"><p class="how">Finding routes…</p></div>`);return}
@@ -1147,6 +1167,7 @@ function routePanel(parts){const m=mode,w=effWin(m),P=PROF[RT.prof];
   const sts=Object.entries(r.streets).sort((a,b)=>b[1]-a[1]).slice(0,3);
   if(sts.length)parts.push(`<div class="sec"><p class="sh">Stretches to stay alert on</p><div class="streets">${sts.map(([n,v])=>`<div class="st"><span>${titleCase(n)}</span><b>${fmt(v)}</b></div>`).join("")}</div></div>`);
   if(r.nbs.length)parts.push(`<div class="sec"><p class="sh">Neighborhoods you pass</p><div class="nbchips">${r.nbs.map(i=>`<span><i style="background:${TIERS[tierOf(pct[i])][1]}"></i>${NBN[i]}</span>`).join("")}</div></div>`);
+  if(r.steps&&r.steps.length)parts.push(`<div class="sec"><details class="dir" open><summary>Directions · ${r.steps.length} steps</summary><ol class="steps">${r.steps.map(x=>`<li><span>${esc(x.t)}</span><small>${x.d<1?"":x.d>=160?(x.d/1609.34).toFixed(1)+" mi":Math.round(x.d*3.281/10)*10+" ft"}</small></li>`).join("")}</ol></details></div>`);
   parts.push(`<div class="sec"><p class="sh">Go</p><div class="links"><a class="lnk" href="${gmapsLink(r)}" target="_blank" rel="noopener">Open this route in Google Maps<small>Turn-by-turn ${P.gm} directions, opens in a new tab</small><span aria-hidden="true">↗</span></a></div></div>`);
   parts.push(`<div class="sec"><p class="sh">Tips</p><ul class="tips">${m.tips.map(t=>`<li>${t}</li>`).join("")}</ul></div>`)}
 
