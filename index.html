@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Safe! Find the safer spots in Cincinnati</title>
+<title>Safe Cats · Find the safer spots in Cincinnati</title>
+<meta name="description" content="Safe Cats maps reported crime and crashes across Cincinnati's neighborhoods so you can pick safer places to park, rent, run, walk, bike and open a business, and find safer routes.">
+<meta name="theme-color" content="#1F9D57">
+<meta property="og:title" content="Safe Cats · Find the safer spots in Cincinnati">
+<meta property="og:description" content="Pick safer places and routes in Cincinnati, based on 12 months of city crime and crash reports.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bigchill007.github.io/safe-cincinnati/">
+<meta property="og:image" content="https://bigchill007.github.io/safe-cincinnati/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2038%22%3E%3Cpath%20d%3D%22M5.6%2012.5L7%201.2l7.6%206.6zM28.4%2012.5L27%201.2l-7.6%206.6z%22%20fill%3D%22%231F9D57%22%20stroke%3D%22%231F9D57%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M8.3%208.6l.6-4.4%203.2%202.8zM25.7%208.6l-.6-4.4-3.2%202.8z%22%20fill%3D%22%23fff%22%20opacity%3D%22.45%22/%3E%3Cpath%20d%3D%22M17%206l12%204.5v9.3c0%207.3-5%2013.5-12%2016.2C10%2033.3%205%2027.1%205%2019.8V10.5z%22%20fill%3D%22%231F9D57%22/%3E%3Cpath%20d%3D%22M11%2021l4.2%204.2L23.5%2017%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <style>/* required styles */
 
 .leaflet-pane,
@@ -827,7 +837,7 @@ details.dir summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
 <body>
 <div class="app">
   <header>
-    <a class="logo" href="#" aria-label="Safe! home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2l12 4.5v9.3c0 7.3-5 13.5-12 16.2C10 29.3 5 23.1 5 15.8V6.5z" fill="var(--brand)"/><path d="M11 17l4.2 4.2L23.5 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Safe<span>!</span></b></a>
+    <a class="logo" href="#" aria-label="Safe Cats home"><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M5.6 12.5L7 1.2l7.6 6.6zM28.4 12.5L27 1.2l-7.6 6.6z" fill="var(--brand)" stroke="var(--brand)" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.3 8.6l.6-4.4 3.2 2.8zM25.7 8.6l-.6-4.4-3.2 2.8z" fill="#fff" opacity=".45"/><path d="M17 6l12 4.5v9.3c0 7.3-5 13.5-12 16.2C10 33.3 5 27.1 5 19.8V10.5z" fill="var(--brand)"/><path d="M11 21l4.2 4.2L23.5 17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Safe <span>Cats</span></b></a>
     <nav class="modes" id="modes" aria-label="What are you planning?"></nav>
     <div class="meta">Cincinnati · last 12 months<br>Police crime + crash reports</div>
   </header>
@@ -837,7 +847,7 @@ details.dir summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
         <div class="tools"><div class="search" role="search"><input id="q2" type="search" placeholder="Search a street, place, trail or address" autocomplete="off" aria-label="Search the map" aria-controls="sugg"><ul id="sugg" class="sugg" role="listbox" hidden></ul></div><button class="tbtn rbtn" id="routeBtn" aria-pressed="false">Navigate routes</button><button class="tbtn" id="dotsBtn" aria-pressed="true">Icons</button><button class="tbtn" id="radBtn" title="Probe size">Probe: ¼ mi</button></div></div>
       <div class="mapwrap" id="mapwrap">
         <div id="map" role="application" aria-label="Map of Cincinnati neighborhoods colored by how many relevant incidents were reported. Drag to pan, scroll to zoom, click to drop a probe."></div>
-        <div class="layers" id="layers" role="group" aria-label="Map layer"><button data-l="safe" aria-pressed="true">Safe! colors</button><button data-l="street" aria-pressed="false">Street map</button><button data-l="sat" aria-pressed="false">Satellite</button></div>
+        <div class="layers" id="layers" role="group" aria-label="Map layer"><button data-l="safe" aria-pressed="true">Safe colors</button><button data-l="street" aria-pressed="false">Street map</button><button data-l="sat" aria-pressed="false">Satellite</button></div>
         <div class="routebar" id="routebar" hidden>
           <div class="rrow"><span class="pin a">A</span><div class="search"><input id="ra" type="search" placeholder="Start: search, or click the map" autocomplete="off" aria-label="Route start"><ul id="sugga" class="sugg" role="listbox" hidden></ul></div></div>
           <div class="rrow"><span class="pin b">B</span><div class="search"><input id="rb" type="search" placeholder="End: search, or click the map" autocomplete="off" aria-label="Route end"><ul id="suggb" class="sugg" role="listbox" hidden></ul></div><button class="rx" id="rswap" title="Swap start and end" aria-label="Swap start and end">⇅</button></div>
@@ -1155,7 +1165,7 @@ function drawRoutes(fit){routeLayer.clearLayers();if(!RT.on||!RT.routes.length)r
 function gmapsLink(r,nav){const c=r.coords,wp=[];for(let k=1;k<=6;k++){const p=c[Math.floor(k/7*(c.length-1))];wp.push(p[1].toFixed(5)+","+p[0].toFixed(5))}
   return `https://www.google.com/maps/dir/?api=1&origin=${RT.a.lat},${RT.a.lng}&destination=${RT.b.lat},${RT.b.lng}&travelmode=${PROF[RT.prof].gm}&waypoints=${encodeURIComponent(wp.join("|"))}${nav?"&dir_action=navigate":""}`}
 function routePanel(parts){const m=mode,w=effWin(m),P=PROF[RT.prof],M=SM();
-  parts.push(`<div class="sec"><p class="how"><b>Plan a ${P.n}:</b> set a start (A) and an end (B) with the boxes on the map, or click the map. Safe! asks for a few routes, counts the ${({park:"car break-ins and thefts",live:"crime and crashes",biz:"thefts, burglaries and robberies",jog:"assaults, robberies and crashes",walk:"assaults, robberies and crashes",bike:"crashes, robberies and assaults",learn:"crashes",all:"crime and crashes"})[m.k]} reported along each one${w?" between "+winLabel(w):""}, and suggests the safest.</p></div>`);
+  parts.push(`<div class="sec"><p class="how"><b>Plan a ${P.n}:</b> set a start (A) and an end (B) with the boxes on the map, or click the map. Safe Cats asks for a few routes, counts the ${({park:"car break-ins and thefts",live:"crime and crashes",biz:"thefts, burglaries and robberies",jog:"assaults, robberies and crashes",walk:"assaults, robberies and crashes",bike:"crashes, robberies and assaults",learn:"crashes",all:"crime and crashes"})[m.k]} reported along each one${w?" between "+winLabel(w):""}, and suggests the safest.</p></div>`);
   if(RT.busy){parts.push(`<div class="sec"><p class="how">Finding routes…</p></div>`);return}
   if(RT.err){parts.push(`<div class="sec"><p class="how">${RT.err}</p></div>`);return}
   if(!RT.routes.length){parts.push(`<div class="sec"><p class="how">${RT.a?"Now pick the end (B).":"Start by picking A."}</p></div>`);return}
@@ -1258,7 +1268,7 @@ function panel(){
   const lk=m.links(nbName||"Cincinnati");
   parts.push(`<div class="sec"><p class="sh">${m.k==="biz"?"Find a space":m.k==="live"||m.k==="newbie"||m.k==="all"?"Find a place":"Plan it"}</p><div class="links">${lk.map(([t,s,u])=>`<a class="lnk" href="${u}" target="_blank" rel="noopener">${t}<small>${s}, opens in a new tab</small><span aria-hidden="true">↗</span></a>`).join("")}</div></div>`);
   parts.push(`<div class="sec"><p class="sh">Tips</p><ul class="tips">${m.tips.map(t=>`<li>${t}</li>`).join("")}</ul></div>`);
-  parts.push(`<p class="foot">Safe! compares how many relevant incidents police recorded nearby (per square mile) from ${D.from} to ${D.to}. It shows reported incidents, not a guarantee: many go unreported and every block is different. Source: City of Cincinnati Open Data, CPD Reported Crime (<a href="https://data.cincinnati-oh.gov/d/t9kw-3jfx" target="_blank" rel="noopener">t9kw-3jfx</a>) Reported Traffic Crashes (<a href="https://data.cincinnati-oh.gov/d/7iz8-ecuw" target="_blank" rel="noopener">7iz8-ecuw</a>), Reported Shootings (<a href="https://data.cincinnati-oh.gov/d/dazd-t2f3" target="_blank" rel="noopener">dazd-t2f3</a>) and Police Calls for Service (<a href="https://data.cincinnati-oh.gov/d/y8vb-stgi" target="_blank" rel="noopener">y8vb-stgi</a>, unverified 911 calls; crime reports don't say which weapon was used). Trails from OpenStreetMap contributors. Rental and shop links open outside searches.</p>`);
+  parts.push(`<p class="foot">Safe Cats compares how many relevant incidents police recorded nearby (per square mile) from ${D.from} to ${D.to}. It shows reported incidents, not a guarantee: many go unreported and every block is different. Source: City of Cincinnati Open Data, CPD Reported Crime (<a href="https://data.cincinnati-oh.gov/d/t9kw-3jfx" target="_blank" rel="noopener">t9kw-3jfx</a>) Reported Traffic Crashes (<a href="https://data.cincinnati-oh.gov/d/7iz8-ecuw" target="_blank" rel="noopener">7iz8-ecuw</a>), Reported Shootings (<a href="https://data.cincinnati-oh.gov/d/dazd-t2f3" target="_blank" rel="noopener">dazd-t2f3</a>) and Police Calls for Service (<a href="https://data.cincinnati-oh.gov/d/y8vb-stgi" target="_blank" rel="noopener">y8vb-stgi</a>, unverified 911 calls; crime reports don't say which weapon was used). Trails from OpenStreetMap contributors. Rental and shop links open outside searches.</p>`);
   P.innerHTML=parts.join("");renderKey();
   P.querySelectorAll(".tr").forEach(b=>b.onclick=()=>selectTrail(+b.dataset.t));
   P.querySelectorAll(".rk").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;pushHist();selNb=i;probe={lat:cent[i][0],lon:cent[i][1]};zoomTo(i);recolor();panel()});
